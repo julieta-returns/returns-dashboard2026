@@ -668,20 +668,9 @@
   </section>
 
   <section class="grid">
-    <div class="card">
-      <h2>Return reserve estimate <span style="font-size:11px;font-weight:400;color:var(--text-muted)">(projection)</span></h2>
-      <p class="desc" id="desc-reserve">Orders from cohorts still inside the 100-day return window haven't finished generating returns yet. This projects how many more are likely, using the average return rate of recently matured cohorts, and turns that into an estimated $ still to be refunded — useful for finance to avoid under-reserving.</p>
-      <div class="kpi-col">
-        <div class="kpi">
-          <div class="label">Estimated additional returns, unmatured cohorts</div>
-          <div class="value" id="kpi-reserve-returns">—</div>
-          <div class="sub" id="kpi-reserve-detail"></div>
-        </div>
-      </div>
-    </div>
-    <div class="card">
+    <div class="card wide">
       <h2>Already refunded <span style="font-size:11px;font-weight:400;color:var(--text-muted)">(actual, not a projection)</span></h2>
-      <p class="desc">Same period as the KPI tiles above — shown next to the reserve estimate for context, but this already happened, it isn't part of that projection.</p>
+      <p class="desc">Same period as the KPI tiles above — actual $ already refunded, selected period (same figure behind the Outcome chart's retained-value line).</p>
       <div class="kpi-col">
         <div class="kpi">
           <div class="label">Already refunded, selected period</div>
@@ -809,8 +798,8 @@
   <div class="section-label">New products (since launch — not affected by the filter above)</div>
   <section class="grid">
     <div class="card wide">
-      <h2>New products, launched in the last <span id="new-products-window">8</span> weeks</h2>
-      <p class="desc" id="desc-new-products">Return activity since each product's own launch date (Shopify's "published to online store" date), not since the From/To filter above — a product launched 3 weeks ago is judged on its 3 weeks, not on whatever period happens to be selected. A high count early is worth a look before it's buried in the all-time totals above.</p>
+      <h2>5 most recently launched products</h2>
+      <p class="desc" id="desc-new-products">Always the 5 most recently launched products, regardless of how long ago they launched. Return activity shown is since each product's own launch date (Shopify's "published to online store" date), not since the From/To filter above — a product launched 3 weeks ago is judged on its 3 weeks, not on whatever period happens to be selected.</p>
       <div class="table-scroll">
         <table class="data-table" id="table-new-products">
           <thead><tr><th>Product</th><th>Launched</th><th style="text-align:right">Weeks live</th><th style="text-align:right">Returns since launch</th><th>Top reason</th></tr></thead>
@@ -931,11 +920,9 @@
   </details>
 
   <details class="card">
-    <summary><span class="chev">▶</span><span class="tag">Selected period</span><h2>Return reserve estimate</h2></summary>
+    <summary><span class="chev">▶</span><span class="tag">Selected period</span><h2>Already refunded</h2></summary>
     <div class="details-body">
-      <p>For the cohort weeks in your selected period that are still "Provisional" (inside Ekster's 100-day return window), this projects how many more returns are likely before that window closes, and what that's likely to cost in refunds. The projection applies the average return rate of the last several already-"Matured" cohorts to the provisional cohort's order count, then subtracts what's already come back — the rest is the projected remainder. The $ estimate multiplies that by the average refund-per-return seen in the selected period.</p>
-      <p>This is a projection, not a committed number — treat it as finance's starting point for a refund reserve, not a guarantee. If every cohort in the selected period has already matured, there's nothing left to project and the tile says so.</p>
-      <p>The "Already refunded" card next to it is NOT part of this projection — it's the actual $ already refunded in the selected period (same figure behind the Outcome chart's retained-value line). Split into its own card 2026-10 after this read confusingly as one number when it's really two different things, a projection and an actual — placed side by side on purpose so you have "already paid out" and "still likely coming" in the same glance, but they're not the same card anymore for a reason.</p>
+      <p>Actual $ already refunded for the selected period — not a projection. Same figure behind the Outcome chart's retained-value line. (The "Return reserve estimate" projection card that used to sit next to this one was removed per Juli's request — this card is now the only one here.)</p>
     </div>
   </details>
 
@@ -988,9 +975,9 @@
   </details>
 
   <details class="card">
-    <summary><span class="chev">▶</span><span class="tag">New products</span><h2>New products, launched in the last N weeks</h2></summary>
+    <summary><span class="chev">▶</span><span class="tag">New products</span><h2>5 most recently launched products</h2></summary>
     <div class="details-body">
-      <p>Products Shopify says were published to the online store in the last 8 weeks (editable in the dashboard's source if that window ever needs to change), with how many returns they've had since THEIR OWN launch date — not since the From/To filter above. A product that's only been live 2 weeks is judged on those 2 weeks, so a bad early signal doesn't have to wait to show up until it's buried in a bigger all-time number.</p>
+      <p>Always shows the 5 products with the most recent launch date in "Product launch dates", regardless of how long ago that was (changed 2026-12 from an 8-week launch window, per Juli's request, since Ekster doesn't launch new products often enough for a fixed window to reliably show anything). Shows how many returns each has had since THEIR OWN launch date — not since the From/To filter above.</p>
       <p>"Launch date" is Shopify's publishedAt (when it actually went live on the storefront), falling back to createdAt only for the rare product that's never been published. Needs "Product launch dates" populated — run syncProductLaunchDates once in Apps Script for an immediate first fill; it also runs automatically every week after that.</p>
     </div>
   </details>
@@ -1807,8 +1794,7 @@
     // anchored to each product's publishedAt, from "Product launch dates",
     // synced by syncProductLaunchDates_ in the script) ----------
     (function renderNewProducts() {
-      var NEW_PRODUCT_WINDOW_WEEKS = 8;
-      document.getElementById('new-products-window').textContent = NEW_PRODUCT_WINDOW_WEEKS;
+      var NEW_PRODUCTS_COUNT = 5; // always show this many, regardless of launch date — per Juli's request (2026-12), replacing the old 8-week launch window
       var tbody = document.querySelector('#table-new-products tbody');
       var launchRows = Array.isArray(launchDates) ? launchDates : [];
 
@@ -1820,16 +1806,16 @@
       }
 
       var now = new Date();
-      var windowMs = NEW_PRODUCT_WINDOW_WEEKS * 7 * 86400000;
       var recent = launchRows.map(function (r) {
         var launch = toDate(r['Launch date']);
         return { name: r['Product title'], launch: launch, status: r['Status'] };
-      }).filter(function (p) { return p.launch && (now - p.launch) >= 0 && (now - p.launch) <= windowMs; })
-        .sort(function (a, b) { return b.launch - a.launch; }); // newest launch first
+      }).filter(function (p) { return p.launch && (now - p.launch) >= 0; })
+        .sort(function (a, b) { return b.launch - a.launch; }) // newest launch first
+        .slice(0, NEW_PRODUCTS_COUNT);
 
       if (!recent.length) {
         tbody.innerHTML = '';
-        document.getElementById('new-products-note').textContent = 'No products launched in the last ' + NEW_PRODUCT_WINDOW_WEEKS + ' weeks.';
+        document.getElementById('new-products-note').textContent = 'No products with a usable launch date in "Product launch dates" yet.';
         return;
       }
 
@@ -1856,7 +1842,7 @@
           '<td>' + escapeHtml(r.topReason) + '</td></tr>';
       }).join('');
       document.getElementById('new-products-note').textContent =
-        result.length + ' product' + (result.length === 1 ? '' : 's') + ' launched in the last ' + NEW_PRODUCT_WINDOW_WEEKS + ' weeks. "Returns since launch" counts every return so far, regardless of the From/To filter above.';
+        'The ' + result.length + ' most recently launched product' + (result.length === 1 ? '' : 's') + ' (regardless of launch date). "Returns since launch" counts every return so far, regardless of the From/To filter above.';
     })();
 
     // ---------- Products panel (now scoped to the From/To filter, like the
@@ -2352,58 +2338,7 @@
           total + ' "' + LATE_REASON + '" return' + (total === 1 ? '' : 's') + ' in this period, out of ' + currRows.length + ' total.';
       })();
 
-      // ---- Return reserve estimate (selected period's still-provisional cohorts) ----
       document.getElementById('kpi-reserve-refunded').textContent = fmtMoney(totalRefunded); // same var as the Outcome retained-value line above — already happened, not projected
-      (function renderReserveEstimate() {
-        var cohortRows = Array.isArray(cohort) ? cohort : [];
-        var selectedCohorts = cohortRows.filter(function (r) {
-          var d = toDate(r['Week start (Monday)']);
-          return d && currKeys[d.getTime()];
-        });
-        var provisional = selectedCohorts.filter(function (r) { return String(r['Cohort status']).indexOf('Provisional') === 0; });
-        var matured = cohortRows.filter(function (r) { return String(r['Cohort status']).indexOf('Matured') === 0; });
-
-        if (!provisional.length) {
-          document.getElementById('kpi-reserve-returns').textContent = '—';
-          document.getElementById('kpi-reserve-detail').textContent = selectedCohorts.length
-            ? 'Every cohort in the selected period has already matured — no further returns expected from it.'
-            : 'No cohort data for the selected period yet.';
-          return;
-        }
-        // Average return rate of the most recently matured cohorts — the
-        // best available estimate of where a still-provisional cohort will
-        // likely land once its own window closes.
-        var recentMatured = matured.slice(-8).map(function (r) { return toNum(r['Return rate (%)']); }).filter(function (v) { return v !== null; });
-        var avgMaturedRate = recentMatured.length ? recentMatured.reduce(function (s, v) { return s + v; }, 0) / recentMatured.length : null;
-
-        if (avgMaturedRate === null) {
-          document.getElementById('kpi-reserve-returns').textContent = '—';
-          document.getElementById('kpi-reserve-detail').textContent = 'Not enough matured cohort history yet to project a rate.';
-          return;
-        }
-        // Average refund $ per return, from the selected period's own detail
-        // rows, as the $ conversion factor — falls back to the all-time
-        // average if the period itself has too few returns to be reliable.
-        var refundsThisPeriod = currRows.map(function (r) { return toNum(r['Refund amount']); }).filter(function (v) { return v !== null && v > 0; });
-        var avgRefundPerReturn = refundsThisPeriod.length
-          ? refundsThisPeriod.reduce(function (s, v) { return s + v; }, 0) / refundsThisPeriod.length
-          : null;
-
-        var estReturns = 0, estDollars = 0;
-        provisional.forEach(function (r) {
-          var orders = toNum(r['Orders this week (Shopify)']) || 0;
-          var alreadyReturned = toNum(r['Returns from this cohort (so far)']) || 0;
-          var projected = Math.max(0, Math.round(orders * avgMaturedRate / 100) - alreadyReturned);
-          estReturns += projected;
-        });
-        estDollars = avgRefundPerReturn !== null ? estReturns * avgRefundPerReturn : null;
-
-        document.getElementById('kpi-reserve-returns').textContent = estReturns;
-        document.getElementById('kpi-reserve-detail').textContent =
-          'Projected on top of what\'s already come back, across ' + provisional.length + ' still-open cohort week' + (provisional.length === 1 ? '' : 's') +
-          ', using the last ' + recentMatured.length + ' matured cohorts\' average rate (' + avgMaturedRate.toFixed(1) + '%)' +
-          (estDollars !== null ? ' ≈ ' + fmtMoney(estDollars) + ' more in refunds, at this period\'s average refund per return.' : '.');
-      })();
 
       if (!currRows.length) {
         emptyState('chart-outcome', 'No "Loop returns" detail rows in the selected period.');
