@@ -637,7 +637,7 @@
     <button type="button" id="subtab-btn-trends">Trends</button>
     <button type="button" id="subtab-btn-newproducts">New products</button>
     <button type="button" id="subtab-btn-retention">Retention</button>
-    <button type="button" id="subtab-btn-carrier">Carrier</button>
+    <button type="button" id="subtab-btn-carrier">Warehouse</button>
   </nav>
 
   <div class="subtab-panel active" id="subtab-overview">
@@ -719,15 +719,15 @@
   <div class="section-label">Selected period — other lenses (CEO / Operations / Finance)</div>
   <section class="grid">
     <div class="card wide">
-      <h2>Returns by carrier</h2>
-      <p class="desc" id="desc-carrier">Return COUNT by the carrier that delivered the order (from Shopify's tracking info) — not a rate, since this doesn't yet divide by how many orders each carrier shipped overall. Useful for spotting whether one carrier's deliveries are disproportionately showing up here, as a starting point for a conversation with that carrier.</p>
+      <h2>Returns by warehouse</h2>
+      <p class="desc" id="desc-carrier">Return COUNT by the fulfillment warehouse the order shipped from (Shipmonk TX, Shipmonk UK, Ecomflow China, Shipmonk FL, looked up in Fulfil) — not a rate, since this doesn't yet divide by how many orders each warehouse shipped overall. Useful for spotting whether one warehouse's shipments are disproportionately showing up here, as a starting point for a conversation with that warehouse/3PL.</p>
       <div class="chart-wrap" data-chart="chart-carrier"><canvas id="chart-carrier"></canvas></div>
       <div class="table-note" id="carrier-note"></div>
     </div>
 
     <div class="card wide">
-      <h2>Late-delivery returns by carrier</h2>
-      <p class="desc" id="desc-carrier-late">Same carrier breakdown, but narrowed to returns whose reason is "Order wasn't delivered on time" — the one that actually points at the carrier itself rather than the product. This is a small-numbers chart (this reason is rare overall), so treat one or two returns concentrating on a single carrier as a lead to look into, not a statistically solid pattern on its own.</p>
+      <h2>Late-delivery returns by warehouse</h2>
+      <p class="desc" id="desc-carrier-late">Same warehouse breakdown, but narrowed to returns whose reason is "Order wasn't delivered on time" — the one that actually points at fulfillment/shipping rather than the product. This is a small-numbers chart (this reason is rare overall), so treat one or two returns concentrating on a single warehouse as a lead to look into, not a statistically solid pattern on its own.</p>
       <div class="chart-wrap" data-chart="chart-carrier-late"><canvas id="chart-carrier-late"></canvas></div>
       <div class="table-note" id="carrier-late-note"></div>
     </div>
@@ -842,14 +842,14 @@
   <details class="card" open>
     <summary><span class="chev">▶</span><span class="tag">Overview</span><h2>What this dashboard is</h2></summary>
     <div class="details-body">
-      <p>This page reads live data straight from the "CS Dashboard 2026" and "Returns Dashboard 2026" Google Sheets every time it's opened — nothing is cached, so reloading shows whatever is in the sheets right now. There are two kinds of sections: "Selected period" (the KPI tiles, Outcome, Products panel, Return detail, the two carrier charts and the reserve estimate), which all respond to the From/To filter near the top, and "Trends", which always shows the full history regardless of that filter.</p>
+      <p>This page reads live data straight from the "CS Dashboard 2026" and "Returns Dashboard 2026" Google Sheets every time it's opened — nothing is cached, so reloading shows whatever is in the sheets right now. There are two kinds of sections: "Selected period" (the KPI tiles, Outcome, Products panel, Return detail, the two warehouse charts and the reserve estimate), which all respond to the From/To filter near the top, and "Trends", which always shows the full history regardless of that filter.</p>
     </div>
   </details>
 
   <details class="card">
     <summary><span class="chev">▶</span><span class="tag">Filter bar</span><h2>From / To week filter</h2></summary>
     <div class="details-body">
-      <p>Pick a From week and a To week to define the period you want to look at — a single week or a longer stretch. Everything under "Selected period" (the KPI tiles, "Outcome", the Products panel, the "Return detail" table, both returns-by-carrier charts, and the reserve estimate) recalculates for exactly that range.</p>
+      <p>Pick a From week and a To week to define the period you want to look at — a single week or a longer stretch. Everything under "Selected period" (the KPI tiles, "Outcome", the Products panel, the "Return detail" table, both returns-by-warehouse charts, and the reserve estimate) recalculates for exactly that range.</p>
       <p>Whatever range you pick, it's automatically compared against the immediately preceding period of the same length — 1 week vs. the prior week, 4 weeks vs. the 4 weeks before that. The note under the filter bar spells out exactly which weeks are being compared. "Reset" jumps back to just the most recent week.</p>
       <p>It also carries through to the "Trends" charts below (returns/value per week, return rate by cohort): the weeks inside your selected range are shown at full color there, everything else dimmed, so you can see where the period you're looking at sits inside the longer trend.</p>
     </div>
@@ -902,12 +902,12 @@
   </details>
 
   <details class="card">
-    <summary><span class="chev">▶</span><span class="tag">Selected period</span><h2>Returns by carrier</h2></summary>
+    <summary><span class="chev">▶</span><span class="tag">Selected period</span><h2>Returns by warehouse</h2></summary>
     <div class="details-body">
-      <p>Counts returns by the shipping carrier that delivered the order, pulled from Shopify's own tracking info on the fulfillment. Added 2026-10-05 specifically to give the GOFO carrier investigation hard numbers instead of anecdotes from individual tickets.</p>
-      <p>This is a COUNT, not a rate — it doesn't yet know how many orders each carrier shipped in total, only how many of its deliveries came back. A carrier that ships more volume will naturally show more returns here even if its return RATE is normal; treat this as a starting point for the conversation, not a finished verdict on any one carrier.</p>
-      <p>Only populates going forward, or for a week re-synced after 2026-10-05 (running "backfillLoopReturnComments" once re-syncs every historical week and fills this in for all of them).</p>
-      <p>Added 2026-10: a second chart right below it narrows the same carrier breakdown to only returns whose reason is "Order wasn't delivered on time" — the one reason that's genuinely about the carrier, not the product. It's a small-numbers chart since that reason is rare; an empty result there is normal, not a sign something's broken.</p>
+      <p>Counts returns by the fulfillment warehouse the order shipped from (Shipmonk TX, Shipmonk UK, Ecomflow China, Shipmonk FL, etc.), looked up per order in Fulfil. Originally this chart grouped by shipping carrier; changed 2026-12 per Juli to group by warehouse instead, since that's the more actionable cut for 3PL conversations.</p>
+      <p>This is a COUNT, not a rate — it doesn't yet know how many orders each warehouse shipped in total, only how many of its shipments came back. A warehouse that ships more volume will naturally show more returns here even if its return RATE is normal; treat this as a starting point for the conversation, not a finished verdict on any one warehouse.</p>
+      <p>The "Warehouse" column (new, column AA in the "Loop returns" sheet) is filled in by an Apps Script that looks each order up in Fulfil — it only fills in rows that are still blank, so re-running it is always safe and it can run on a weekly trigger to keep picking up new weeks automatically. A row with no warehouse on file means that script hasn't been run for that week yet, or the order wasn't found in Fulfil.</p>
+      <p>Added 2026-10: a second chart right below it narrows the same warehouse breakdown to only returns whose reason is "Order wasn't delivered on time" — the one reason that's genuinely about fulfillment/shipping, not the product. It's a small-numbers chart since that reason is rare; an empty result there is normal, not a sign something's broken.</p>
     </div>
   </details>
 
@@ -2282,59 +2282,65 @@
       document.getElementById('desc-outcome').textContent = 'Refund vs. exchange vs. store credit, ' + (n > 1 ? n + ' selected weeks' : 'selected week') + '.';
       document.getElementById('desc-products').textContent = 'Pick a product on the left (grouped by product, not variant — color/size variants are combined) to see every return reason it had in ' + (n > 1 ? 'the ' + n + ' selected weeks' : 'the selected week') + ', plus its own customer comments.';
 
-      // ---- Returns by carrier (selected period) ----
+      // ---- Returns by warehouse (selected period) ----
+      // Changed 2026-12 per Juli: was "Returns by carrier" (Shopify tracking
+      // carrier); now groups by fulfillment WAREHOUSE instead (column AA,
+      // "Warehouse" in the "Loop returns" sheet — backfilled/kept current by
+      // an Apps Script that looks each order up in Fulfil).
       (function renderCarrierChart() {
-        var byCarrier = {};
+        var byWarehouse = {};
         currRows.forEach(function (r) {
-          var carrier = r['Carrier (shipping)'];
-          if (!carrier) return;
-          byCarrier[carrier] = (byCarrier[carrier] || 0) + 1;
+          var warehouse = r['Warehouse'];
+          if (!warehouse) return;
+          byWarehouse[warehouse] = (byWarehouse[warehouse] || 0) + 1;
         });
-        var carriers = Object.keys(byCarrier).map(function (k) { return { label: k, count: byCarrier[k] }; })
+        var warehouses = Object.keys(byWarehouse).map(function (k) { return { label: k, count: byWarehouse[k] }; })
           .sort(function (a, b) { return b.count - a.count; });
-        if (!carriers.length) {
-          emptyState('chart-carrier', 'No carrier data yet — needs the Shopify "trackingInfo" enrichment added 2026-10-05. Weeks re-synced before that date won\'t have it until re-run.');
+        if (!warehouses.length) {
+          emptyState('chart-carrier', 'No warehouse data yet for this period — run the warehouse backfill Apps Script (see the Guide) to fill in column AA for these weeks.');
           document.getElementById('carrier-note').textContent = '';
           return;
         }
-        barChart('chart-carrier', carriers.map(function (c) { return c.label; }), carriers.map(function (c) { return c.count; }), cssVar('--series-4'), {
+        barChart('chart-carrier', warehouses.map(function (c) { return c.label; }), warehouses.map(function (c) { return c.count; }), cssVar('--series-4'), {
           horizontal: true,
-          tooltip: { label: function (ctx) { return carriers[ctx.dataIndex].count + ' return' + (carriers[ctx.dataIndex].count === 1 ? '' : 's'); } },
+          tooltip: { label: function (ctx) { return warehouses[ctx.dataIndex].count + ' return' + (warehouses[ctx.dataIndex].count === 1 ? '' : 's'); } },
         });
-        var totalWithCarrier = carriers.reduce(function (s, c) { return s + c.count; }, 0);
-        var noCarrier = currRows.length - totalWithCarrier;
-        document.getElementById('carrier-note').textContent = noCarrier > 0
-          ? noCarrier + ' of ' + currRows.length + ' return line item(s) this period had no carrier on file (order lookup failed, or no tracking info in Shopify).'
+        var totalWithWarehouse = warehouses.reduce(function (s, c) { return s + c.count; }, 0);
+        var noWarehouse = currRows.length - totalWithWarehouse;
+        document.getElementById('carrier-note').textContent = noWarehouse > 0
+          ? noWarehouse + ' of ' + currRows.length + ' return line item(s) this period had no warehouse on file (order lookup failed, or the backfill script hasn\'t run for this week yet).'
           : '';
       })();
 
-      // ---- Late-delivery returns by carrier (selected period) ----
-      // Added 2026-10 per Juli: the plain carrier chart above doesn't say much
-      // on its own (it's just "which carrier ships us the most volume"). This
-      // narrows to the one reason that's actually about the carrier's own
-      // performance rather than the product — "Order wasn't delivered on
-      // time" — so a cluster on one carrier here is a real signal, not noise
-      // from unrelated return reasons.
+      // ---- Late-delivery returns by warehouse (selected period) ----
+      // Added 2026-10 per Juli (originally grouped by carrier): the plain
+      // warehouse chart above doesn't say much on its own (it's just "which
+      // warehouse ships us the most volume"). This narrows to the one reason
+      // that's actually about fulfillment/shipping performance rather than
+      // the product — "Order wasn't delivered on time" — so a cluster on one
+      // warehouse here is a real signal, not noise from unrelated return
+      // reasons. Changed 2026-12 per Juli to group by warehouse instead of
+      // carrier.
       (function renderLateDeliveryCarrierChart() {
         var LATE_REASON = "Order wasn't delivered on time";
         var lateRows = currRows.filter(function (r) { return r['Return reason'] === LATE_REASON; });
-        var byCarrier = {};
+        var byWarehouse = {};
         lateRows.forEach(function (r) {
-          var carrier = r['Carrier (shipping)'] || '(no carrier on file)';
-          byCarrier[carrier] = (byCarrier[carrier] || 0) + 1;
+          var warehouse = r['Warehouse'] || '(no warehouse on file)';
+          byWarehouse[warehouse] = (byWarehouse[warehouse] || 0) + 1;
         });
-        var carriers = Object.keys(byCarrier).map(function (k) { return { label: k, count: byCarrier[k] }; })
+        var warehouses = Object.keys(byWarehouse).map(function (k) { return { label: k, count: byWarehouse[k] }; })
           .sort(function (a, b) { return b.count - a.count; });
-        if (!carriers.length) {
+        if (!warehouses.length) {
           emptyState('chart-carrier-late', 'No "' + LATE_REASON + '" returns in the selected period — this reason is rare, so an empty chart here is normal, not a bug.');
           document.getElementById('carrier-late-note').textContent = '';
           return;
         }
-        barChart('chart-carrier-late', carriers.map(function (c) { return c.label; }), carriers.map(function (c) { return c.count; }), cssVar('--series-4'), {
+        barChart('chart-carrier-late', warehouses.map(function (c) { return c.label; }), warehouses.map(function (c) { return c.count; }), cssVar('--series-4'), {
           horizontal: true,
-          tooltip: { label: function (ctx) { return carriers[ctx.dataIndex].count + ' return' + (carriers[ctx.dataIndex].count === 1 ? '' : 's'); } },
+          tooltip: { label: function (ctx) { return warehouses[ctx.dataIndex].count + ' return' + (warehouses[ctx.dataIndex].count === 1 ? '' : 's'); } },
         });
-        var total = carriers.reduce(function (s, c) { return s + c.count; }, 0);
+        var total = warehouses.reduce(function (s, c) { return s + c.count; }, 0);
         document.getElementById('carrier-late-note').textContent =
           total + ' "' + LATE_REASON + '" return' + (total === 1 ? '' : 's') + ' in this period, out of ' + currRows.length + ' total.';
       })();
