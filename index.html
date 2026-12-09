@@ -659,6 +659,10 @@
       <div class="kpi"><div class="label">CSAT — return tickets<span class="info-icon" tabindex="0" data-tooltip="Average satisfaction score for return-related support tickets in the selected period, weighted by how many surveys were actually scored each week, so a week with more responses counts for more than a week with one or two.">i</span></div><div class="value" id="kpi-csat">—</div><div class="delta" id="kpi-csat-delta"></div></div>
     </div>
 
+    <div class="kpi-col">
+      <div class="kpi"><div class="label">Refunded<span class="info-icon" tabindex="0" data-tooltip="Actual $ already refunded in the selected period — not a projection. Same figure behind the Outcome chart's retained-value line.">i</span></div><div class="value" id="kpi-reserve-refunded">—</div></div>
+    </div>
+
     <div class="card outcome-card">
       <h2>Outcome</h2>
       <p class="desc" id="desc-outcome">Refund vs. exchange vs. store credit, selected period — one return LINE ITEM per slice-count, so this sums to the "Returns" tile's total product returns, not its order count. Hover a slice for its return value.</p>
@@ -667,18 +671,6 @@
     </div>
   </section>
 
-  <section class="grid">
-    <div class="card wide">
-      <h2>Already refunded <span style="font-size:11px;font-weight:400;color:var(--text-muted)">(actual, not a projection)</span></h2>
-      <p class="desc">Same period as the KPI tiles above — actual $ already refunded, selected period (same figure behind the Outcome chart's retained-value line).</p>
-      <div class="kpi-col">
-        <div class="kpi">
-          <div class="label">Already refunded, selected period</div>
-          <div class="value" id="kpi-reserve-refunded">—</div>
-        </div>
-      </div>
-    </div>
-  </section>
   </div>
 
   <div class="subtab-panel" id="subtab-products">
@@ -798,8 +790,8 @@
   <div class="section-label">New products (since launch — not affected by the filter above)</div>
   <section class="grid">
     <div class="card wide">
-      <h2>5 most recently launched products</h2>
-      <p class="desc" id="desc-new-products">Always the 5 most recently launched products, regardless of how long ago they launched. Return activity shown is since each product's own launch date (Shopify's "published to online store" date), not since the From/To filter above — a product launched 3 weeks ago is judged on its 3 weeks, not on whatever period happens to be selected.</p>
+      <h2>10 most recently launched products</h2>
+      <p class="desc" id="desc-new-products">Always the 10 most recently launched products, regardless of how long ago they launched. Return activity shown is since each product's own launch date (Shopify's "published to online store" date), not since the From/To filter above — a product launched 3 weeks ago is judged on its 3 weeks, not on whatever period happens to be selected.</p>
       <div class="table-scroll">
         <table class="data-table" id="table-new-products">
           <thead><tr><th>Product</th><th>Launched</th><th style="text-align:right">Weeks live</th><th style="text-align:right">Returns since launch</th><th>Top reason</th></tr></thead>
@@ -920,9 +912,9 @@
   </details>
 
   <details class="card">
-    <summary><span class="chev">▶</span><span class="tag">Selected period</span><h2>Already refunded</h2></summary>
+    <summary><span class="chev">▶</span><span class="tag">Selected period</span><h2>Refunded</h2></summary>
     <div class="details-body">
-      <p>Actual $ already refunded for the selected period — not a projection. Same figure behind the Outcome chart's retained-value line. (The "Return reserve estimate" projection card that used to sit next to this one was removed per Juli's request — this card is now the only one here.)</p>
+      <p>Actual $ already refunded for the selected period — not a projection. Same figure behind the Outcome chart's retained-value line. Lives as one of the KPI tiles at the top now (moved there 2026-12, same size/style as the others), not its own card — the "Return reserve estimate" projection tile that used to sit next to it was removed per Juli's request.</p>
     </div>
   </details>
 
@@ -975,9 +967,9 @@
   </details>
 
   <details class="card">
-    <summary><span class="chev">▶</span><span class="tag">New products</span><h2>5 most recently launched products</h2></summary>
+    <summary><span class="chev">▶</span><span class="tag">New products</span><h2>10 most recently launched products</h2></summary>
     <div class="details-body">
-      <p>Always shows the 5 products with the most recent launch date in "Product launch dates", regardless of how long ago that was (changed 2026-12 from an 8-week launch window, per Juli's request, since Ekster doesn't launch new products often enough for a fixed window to reliably show anything). Shows how many returns each has had since THEIR OWN launch date — not since the From/To filter above.</p>
+      <p>Always shows the 10 products with the most recent launch date in "Product launch dates", regardless of how long ago that was (changed 2026-12 from an 8-week launch window, per Juli's request, since Ekster doesn't launch new products often enough for a fixed window to reliably show anything; bumped from 5 to 10 the same week). Shows how many returns each has had since THEIR OWN launch date — not since the From/To filter above.</p>
       <p>"Launch date" is Shopify's publishedAt (when it actually went live on the storefront), falling back to createdAt only for the rare product that's never been published. Needs "Product launch dates" populated — run syncProductLaunchDates once in Apps Script for an immediate first fill; it also runs automatically every week after that.</p>
     </div>
   </details>
@@ -1306,9 +1298,18 @@
   }
 
   function fmtWeekOption(row) {
-    var d = toDate(row['Week start (Monday)']);
-    var dateStr = d ? (d.getMonth() + 1) + '/' + d.getDate() : '?';
-    return 'Week ' + row['ISO week'] + ' · ' + dateStr;
+    // dd/mm, and shows both the Monday start AND the Sunday end of the
+    // ISO week (e.g. week 49: starts 30/11, ends 06/12) — per Juli's
+    // request 2026-12, was M/D start-only before.
+    function dm(d) {
+      if (!(d instanceof Date) || isNaN(d.getTime())) return '?';
+      var dd = String(d.getDate()).padStart(2, '0');
+      var mm = String(d.getMonth() + 1).padStart(2, '0');
+      return dd + '/' + mm;
+    }
+    var start = toDate(row['Week start (Monday)']);
+    var end = start ? new Date(start.getTime() + 6 * 86400000) : null;
+    return 'Week ' + row['ISO week'] + ' · ' + dm(start) + '–' + dm(end);
   }
 
   function avg(nums) {
@@ -1794,7 +1795,7 @@
     // anchored to each product's publishedAt, from "Product launch dates",
     // synced by syncProductLaunchDates_ in the script) ----------
     (function renderNewProducts() {
-      var NEW_PRODUCTS_COUNT = 5; // always show this many, regardless of launch date — per Juli's request (2026-12), replacing the old 8-week launch window
+      var NEW_PRODUCTS_COUNT = 10; // always show this many, regardless of launch date — per Juli's request (2026-12), replacing the old 8-week launch window
       var tbody = document.querySelector('#table-new-products tbody');
       var launchRows = Array.isArray(launchDates) ? launchDates : [];
 
