@@ -720,9 +720,10 @@
   <section class="grid">
     <div class="card wide">
       <h2>Returns by warehouse</h2>
-      <p class="desc" id="desc-carrier">Return COUNT by the fulfillment warehouse the order shipped from (Shipmonk TX, Shipmonk UK, Ecomflow China, Shipmonk FL, looked up in Fulfil) — not a rate, since this doesn't yet divide by how many orders each warehouse shipped overall. Useful for spotting whether one warehouse's shipments are disproportionately showing up here, as a starting point for a conversation with that warehouse/3PL.</p>
+      <p class="desc" id="desc-carrier">Return COUNT by the fulfillment warehouse the order shipped from (Shipmonk TX, Shipmonk UK, Ecomflow China, Shipmonk FL, looked up in Fulfil) — not a rate per warehouse yet, since we don't have total orders shipped broken out by warehouse. The line below the chart gives an overall orders-shipped reference for scale, using the same purchase-week (cohort) method as "Return rate by purchase cohort" — not the submission week the bars above are counted by, so treat it as a scale reference, not a precise denominator for each bar. Useful for spotting whether one warehouse's shipments are disproportionately showing up here, as a starting point for a conversation with that warehouse/3PL.</p>
       <div class="chart-wrap" data-chart="chart-carrier"><canvas id="chart-carrier"></canvas></div>
       <div class="table-note" id="carrier-note"></div>
+      <div class="table-note" id="carrier-orders-note" style="margin-top:4px"></div>
     </div>
 
     <div class="card wide">
@@ -905,8 +906,9 @@
     <summary><span class="chev">▶</span><span class="tag">Selected period</span><h2>Returns by warehouse</h2></summary>
     <div class="details-body">
       <p>Counts returns by the fulfillment warehouse the order shipped from (Shipmonk TX, Shipmonk UK, Ecomflow China, Shipmonk FL, etc.), looked up per order in Fulfil. Originally this chart grouped by shipping carrier; changed 2026-12 per Juli to group by warehouse instead, since that's the more actionable cut for 3PL conversations.</p>
-      <p>This is a COUNT, not a rate — it doesn't yet know how many orders each warehouse shipped in total, only how many of its shipments came back. A warehouse that ships more volume will naturally show more returns here even if its return RATE is normal; treat this as a starting point for the conversation, not a finished verdict on any one warehouse.</p>
-      <p>The "Warehouse" column (new, column AA in the "Loop returns" sheet) is filled in by an Apps Script that looks each order up in Fulfil — it only fills in rows that are still blank, so re-running it is always safe and it can run on a weekly trigger to keep picking up new weeks automatically. A row with no warehouse on file means that script hasn't been run for that week yet, or the order wasn't found in Fulfil.</p>
+      <p>This is a COUNT, not a rate per warehouse — we don't have total orders shipped broken out by warehouse. A warehouse that ships more volume will naturally show more returns here even if its return RATE is normal; treat this as a starting point for the conversation, not a finished verdict on any one warehouse.</p>
+      <p>Added 2026-12 per Juli: the line below the chart shows total Shopify orders shipped as an overall reference, computed the same way as "Return rate by purchase cohort" — by purchase/cohort week, not the submission week the bars above use (Juli's rule: always measure returns relative to the purchase week, not the return week). The two numbers don't form an exact numerator/denominator pair because of that week-definition mismatch; it's a scale reference, not a precise per-warehouse rate.</p>
+      <p>The "Warehouse" column (new, column AA in the "Loop returns" sheet) is filled in by an Apps Script that looks each order up in Fulfil — it only fills in rows that are still blank, so re-running it is always safe and it runs automatically every Monday as part of the same weekly script that writes "Loop returns". A row with no warehouse on file means that script hasn't picked up that row yet, or the order wasn't found in Fulfil.</p>
       <p>Added 2026-10: a second chart right below it narrows the same warehouse breakdown to only returns whose reason is "Order wasn't delivered on time" — the one reason that's genuinely about fulfillment/shipping, not the product. It's a small-numbers chart since that reason is rare; an empty result there is normal, not a sign something's broken.</p>
     </div>
   </details>
@@ -2310,6 +2312,30 @@
         document.getElementById('carrier-note').textContent = noWarehouse > 0
           ? noWarehouse + ' of ' + currRows.length + ' return line item(s) this period had no warehouse on file (order lookup failed, or the backfill script hasn\'t run for this week yet).'
           : '';
+
+        // Orders-shipped reference — added 2026-12 per Juli: "always measure
+        // returns relative to the purchase week, not the return week."
+        // Reuses the exact same cohort rows and method as "Return rate by
+        // purchase cohort" (renderCohortChart's selOrders, recomputed here
+        // since that's a separate closure): sum "Orders this week (Shopify)"
+        // for whatever cohort weeks share a week-start with the selected
+        // From/To range. This is a SCALE reference, not a precise
+        // denominator for the bars above — those count returns by the week
+        // they were SUBMITTED, while this counts orders by the week they
+        // were PURCHASED/delivered, on purpose (same reasoning as the cohort
+        // tab), so the two don't line up return-for-return.
+        var cohortRowsForOrders = Array.isArray(cohort) ? cohort : [];
+        var selectedCohortsForOrders = cohortRowsForOrders.filter(function (r) {
+          var d = toDate(r['Week start (Monday)']);
+          return currKeys && d && currKeys[d.getTime()];
+        });
+        var ordersNote = document.getElementById('carrier-orders-note');
+        if (selectedCohortsForOrders.length) {
+          var ordersShipped = selectedCohortsForOrders.reduce(function (s, r) { return s + (toNum(r['Orders this week (Shopify)']) || 0); }, 0);
+          ordersNote.textContent = ordersShipped.toLocaleString('en-US') + ' total Shopify orders shipped in these purchase/cohort week(s), for reference (same method as "Return rate by purchase cohort" below).';
+        } else {
+          ordersNote.textContent = 'No cohort data yet for this period\'s purchase week(s) — see "Return rate by purchase cohort" below.';
+        }
       })();
 
       // ---- Late-delivery returns by warehouse (selected period) ----
